@@ -50,13 +50,15 @@ export function SpecSheet({ job, result: r, pallet, flutes, units, showNotes = t
 
   // Just the product name; its size is in the dimensions table.
   const title = job.name || (isSheet ? 'Die-cut insert' : 'Case');
-  // Icon of the unit: a case, or one sheet with its thickness exaggerated so it reads as a sheet.
-  const iconSheetH = Math.min(unitL, unitW) * 0.05;
+  // Icon of the unit: a case, or one sheet drawn flat as a single outline.
   const caseBox: Box3D[] = isSheet
-    ? [{ x: 0, y: 0, z: 0, l: unitL, w: unitW, h: iconSheetH, rot: false, kind: 'unit' }]
+    ? [{ x: 0, y: 0, z: 0, l: unitL, w: unitW, h: 0, rot: false, kind: 'unit' }]
     : [{ x: 0, y: 0, z: 0, l: unitL, w: unitW, h: unitH, rot: false, kind: 'unit' }];
   const strapping = job.strapping ? { count: job.strapCount, direction: job.strapDirection } : null;
   const scene = loadScene(r, pallet, isSheet, strapping);
+  // Blue only when the load mixes orientations; one orientation is all drawn in kraft.
+  const unitRots = new Set(scene.boxes.filter((b) => b.kind === 'unit').map((b) => b.rot));
+  const mixed = unitRots.size > 1;
   const shape = isSheet && job.dieLine ? { die: job.dieLine, L: job.length, W: job.width } : null;
 
   return (
@@ -113,17 +115,14 @@ export function SpecSheet({ job, result: r, pallet, flutes, units, showNotes = t
             straps={scene.straps}
             width={job.singleView ? 760 : 400}
             height={job.singleView ? 650 : 320}
-            pad={job.singleView ? 18 : undefined}
+            pad={8}
             edgeWidth={r.oddLayer.count > 60 ? 0.3 : 0.7}
-            labels={[
-              { at: [pallet.length / 2, pallet.width, 0], text: L(r.load.length), dx: -14, dy: 18 },
-              { at: [pallet.length, pallet.width / 2, 0], text: L(r.load.width), dx: 14, dy: 18 },
-              { at: [pallet.length, 0, r.load.height / 2], text: L(r.load.height), dx: 10, anchor: 'start' },
-            ]}
+            dims={{ x: L(r.load.length), y: L(r.load.width), z: L(r.load.height) }}
+            oneColour={!mixed}
           />
           <div className="legend">
-            <span><i className="sw" style={{ background: 'var(--kraft)' }} />{isSheet ? 'Column' : 'Case lengthwise'}</span>
-            <span><i className="sw" style={{ background: 'var(--rot)' }} />{isSheet ? 'Column turned 90°' : 'Case turned 90°'}</span>
+            <span><i className="sw" style={{ background: 'var(--kraft)' }} />{isSheet ? 'Column' : mixed ? 'Case lengthwise' : 'Case'}</span>
+            {mixed && <span><i className="sw" style={{ background: 'var(--rot)' }} />{isSheet ? 'Column turned 90°' : 'Case turned 90°'}</span>}
             <span><i className="sw" style={{ background: 'var(--wood-side)' }} />Pallet</span>
             {strapping && <span><i className="sw" style={{ background: 'var(--strap)' }} />Strap</span>}
           </div>
@@ -210,7 +209,7 @@ export function SpecSheet({ job, result: r, pallet, flutes, units, showNotes = t
           </div>
           <div className="controls">
             {r.limitedBy === 'height' && (isSheet
-              ? <><b>Column height set by height limit.</b> One more insert would exceed {L(job.maxHeight)} {lu}.</>
+              ? <><b>Column height set by height limit.</b></>
               : <><b>Layer count set by height.</b> Another layer would reach {L(nextLayerH)} {lu} (limit {L(job.maxHeight)}).</>)}
             {r.limitedBy === 'weight' && <><b>{isSheet ? 'Insert count' : 'Layer count'} set by weight.</b> More would exceed {fmtWt(job.maxGross, units, 0)} {wu} gross.</>}
             {r.limitedBy === 'max-layers' && <><b>Layer count set by the max-layers setting</b> ({job.maxLayers}).</>}

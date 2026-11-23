@@ -23,14 +23,18 @@ export function LayerDiagram({ layer, pallet, units, size = 220, strapping, shap
     minX = Math.min(minX, b.x); minY = Math.min(minY, b.y);
     maxX = Math.max(maxX, b.x + b.l); maxY = Math.max(maxY, b.y + b.w);
   }
-  const padX = 22, padTop = 24, padBot = 22;
-  const s = Math.min((size - 2 * padX) / (maxX - minX), (size * 0.82 - padTop - padBot) / (maxY - minY));
+  // Right side is wider: it holds the depth dimension outside the fork arrow.
+  const padL = 22, padR = 38, padTop = 24, padBot = 22;
+  const s = Math.min((size - padL - padR) / (maxX - minX), (size * 0.82 - padTop - padBot) / (maxY - minY));
   const vbH = padTop + (maxY - minY) * s + padBot;
-  const X = (x: number) => padX + (x - minX) * s + ((size - 2 * padX) - (maxX - minX) * s) / 2;
+  const X = (x: number) => padL + (x - minX) * s + ((size - padL - padR) - (maxX - minX) * s) / 2;
   const Y = (y: number) => padTop + (y - minY) * s;
 
   const lMinX = Math.min(...boxes.map((b) => b.x));
   const lMaxX = Math.max(...boxes.map((b) => b.x + b.l));
+  const lMinY = Math.min(...boxes.map((b) => b.y));
+  const lMaxY = Math.max(...boxes.map((b) => b.y + b.w));
+  const dx = X(maxX) + 22; // depth dimension line, outside the right-hand fork arrow
   const fontSize = Math.max(6, Math.min(11, Math.min(...boxes.map((b) => Math.min(b.l, b.w))) * s * 0.45));
   const fork = pallet.entry === '2-way';
   const my = Y(pallet.width / 2);
@@ -95,8 +99,12 @@ export function LayerDiagram({ layer, pallet, units, size = 220, strapping, shap
       <text className="dim" x={(X(lMinX) + X(lMaxX)) / 2} y={Y(minY) - 12} textAnchor="middle" fontSize={9}>
         {fmtLen(layer.extentL, units)}
       </text>
-      <text className="dim" x={(X(lMinX) + X(lMaxX)) / 2} y={Y(maxY) + 14} textAnchor="middle" fontSize={9}>
-        ← {fmtLen(layer.extentW, units)} deep →
+      {/* load depth dimension, on the side it measures */}
+      <line x1={dx} y1={Y(lMinY)} x2={dx} y2={Y(lMaxY)} stroke="var(--ink)" strokeWidth={0.8} />
+      <line x1={dx - 3} y1={Y(lMinY)} x2={dx + 3} y2={Y(lMinY)} stroke="var(--ink)" />
+      <line x1={dx - 3} y1={Y(lMaxY)} x2={dx + 3} y2={Y(lMaxY)} stroke="var(--ink)" />
+      <text className="dim" x={dx + 4} y={(Y(lMinY) + Y(lMaxY)) / 2} textAnchor="middle" fontSize={9} transform={`rotate(90 ${dx + 4} ${(Y(lMinY) + Y(lMaxY)) / 2})`}>
+        {fmtLen(layer.extentW, units)}
       </text>
       {/* fork entry on the two ends (2-way) or all sides (4-way) */}
       <path d={`M ${X(minX) - 14} ${my - 5} L ${X(minX) - 6} ${my} L ${X(minX) - 14} ${my + 5} Z`} fill="var(--ink)" />

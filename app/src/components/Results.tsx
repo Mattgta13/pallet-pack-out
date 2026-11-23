@@ -119,11 +119,8 @@ export function Results({ results, selected, onSelect, pallet, isSheet, units, m
               width={420}
               height={340}
               edgeWidth={r.oddLayer.count > 60 ? 0.3 : 0.7}
-              labels={[
-                { at: [scene.L / 2, scene.W, 0], text: fmtLen(xLen, units), dx: -14, dy: 18 },
-                { at: [scene.L, scene.W / 2, 0], text: fmtLen(yLen, units), dx: 14, dy: 18 },
-                { at: [scene.L, 0, r.load.height / 2], text: fmtLen(r.load.height, units), dx: 10, anchor: 'start' },
-              ]}
+              pad={8}
+              dims={{ x: fmtLen(xLen, units), y: fmtLen(yLen, units), z: fmtLen(r.load.height, units) }}
             />
             <div className="view-tools">
               <button type="button" onClick={() => setTurns((t) => t + 3)} aria-label="Rotate left">⟲</button>

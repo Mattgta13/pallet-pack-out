@@ -40,12 +40,16 @@ interface Props {
   sheetCaption?: boolean;
   /** Custom die line: stacks are drawn in its shape instead of as rectangles. */
   shape?: Shape | null;
+  /** Dimension lines with arrows along the load's x (length), y (width) and z (height) edges, with these texts. */
+  dims?: { x: string; y: string; z: string } | null;
+  /** Draw every unit in the plain (not turned) colour. */
+  oneColour?: boolean;
   /** Trailer / container box drawn around the load: floor and back walls behind, open edges in front. */
   frame?: { l: number; w: number; h: number } | null;
 }
 
 /** Isometric SVG drawing, scaled to fit the given box. Viewer looks from +x, +y, +z. */
-export function Iso({ boxes, straps = [], labels = [], width, height, pad = 28, edgeWidth = 0.7, sheetCaption, shape, frame }: Props) {
+export function Iso({ boxes, straps = [], labels = [], width, height, pad = 28, edgeWidth = 0.7, sheetCaption, shape, frame, dims, oneColour }: Props) {
   const proj = (x: number, y: number, z: number): [number, number] => [(x - y) * C30, (x + y) * 0.5 - z];
 
   // Fit to the view box.
@@ -60,6 +64,8 @@ export function Iso({ boxes, straps = [], labels = [], width, height, pad = 28, 
       minX = Math.min(minX, u); maxX = Math.max(maxX, u);
       minY = Math.min(minY, v); maxY = Math.max(maxY, v);
     }
+  // Room outside the load for the dimension lines and their numbers.
+  if (dims) pad += 22;
   const k = Math.min((width - 2 * pad) / (maxX - minX || 1), (height - 2 * pad) / (maxY - minY || 1));
   const ox = (width - (maxX - minX) * k) / 2 - minX * k;
   const oy = (height - (maxY - minY) * k) / 2 - minY * k;
@@ -143,7 +149,7 @@ export function Iso({ boxes, straps = [], labels = [], width, height, pad = 28, 
         </g>
       )}
       {paintOrder(boxes).map((b, i) => {
-        const c = b.kind === 'unit' ? (b.rot ? ROT : UNIT) : WOOD[b.kind];
+        const c = b.kind === 'unit' ? (b.rot && !oneColour ? ROT : UNIT) : WOOD[b.kind];
         const { x, y, z, l, w, h } = b;
         const st = { stroke: c.edge, strokeWidth: b.kind === 'unit' ? edgeWidth : 0.5, strokeLinejoin: 'round' as const };
         if (shape && b.kind === 'unit') return <g key={i}>{shapedBox(b, c, st)}</g>;
@@ -193,11 +199,81 @@ export function Iso({ boxes, straps = [], labels = [], width, height, pad = 28, 
           </text>
         );
       })}
+      {dims && boxes.length > 0 && dimLines(boxes, dims, (x, y, z) => P(x, y, z).split(',').map(Number) as [number, number])}
       {sheetCaption && sheetStep > 1 && (
         <text x={8} y={height - 8} fontSize={9.5} fill="var(--ink-2)">
           Each line = {sheetStep} sheets
         </text>
       )}
     </svg>
+  );
+}
+
+type Pt = [number, number];
+
+/**
+ * Dimension lines for the product stack: its length and width measured along the two
+ * front bottom edges, drawn on the floor just outside the pallet, and the overall height
+ * (floor to top) up the right-hand corner. Each has extension lines, arrowheads and its number.
+ */
+function dimLines(boxes: Box3D[], text: { x: string; y: string; z: string }, S: (x: number, y: number, z: number) => Pt) {
+  const bb = (bs: Box3D[]) => {
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    for (const b of bs) {
+      x0 = Math.min(x0, b.x); y0 = Math.min(y0, b.y); z0 = Math.min(z0, b.z);
+      x1 = Math.max(x1, b.x + b.l); y1 = Math.max(y1, b.y + b.w); z1 = Math.max(z1, b.z + b.h);
+    }
+    return { x0, y0, z0, x1, y1, z1 };
+  };
+  const all = bb(boxes);
+  const units = boxes.filter((b) => b.kind === 'unit');
+  const st = units.length ? bb(units) : all;
+  const GAP = 3, OFF = 13, OVER = 3, HEAD = 5, HALF = 2;
+  const add = (p: Pt, n: Pt, d: number): Pt => [p[0] + n[0] * d, p[1] + n[1] * d];
+  /** Line A–B with arrowheads; extension lines from the measured points a, b; number beside the middle. */
+  const dim = (a: Pt, b: Pt, A: Pt, B: Pt, n: Pt, label: string, anchor: 'start' | 'end', key: string) => {
+    const len = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
+    const u: Pt = [(B[0] - A[0]) / len, (B[1] - A[1]) / len];
+    const head = (tip: Pt, dir: number) => {
+      const base: Pt = [tip[0] - u[0] * HEAD * dir, tip[1] - u[1] * HEAD * dir];
+      return `${tip[0]},${tip[1]} ${base[0] - u[1] * HALF},${base[1] + u[0] * HALF} ${base[0] + u[1] * HALF},${base[1] - u[0] * HALF}`;
+    };
+    const ext = (p: Pt, q: Pt) => {
+      const v: Pt = [q[0] - p[0], q[1] - p[1]];
+      const m = Math.hypot(v[0], v[1]);
+      if (m < GAP + 1) return '';
+      const e: Pt = [v[0] / m, v[1] / m];
+      const s0 = add(p, e, GAP), s1 = add(q, e, OVER);
+      return `M${s0[0]},${s0[1]}L${s1[0]},${s1[1]}`;
+    };
+    const mid = add([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2], n, 9);
+    return (
+      <g key={key} className="dimline">
+        <path d={ext(a, A) + ext(b, B) + `M${A[0]},${A[1]}L${B[0]},${B[1]}`} stroke="var(--ink-2)" strokeWidth={0.7} fill="none" />
+        <polygon points={head(A, -1)} fill="var(--ink-2)" />
+        <polygon points={head(B, 1)} fill="var(--ink-2)" />
+        <text className="dim" x={mid[0]} y={mid[1] + 3.5} textAnchor={anchor}>{label}</text>
+      </g>
+    );
+  };
+  // Screen directions of world +x and +y (outward from the two visible faces).
+  const o = S(0, 0, 0);
+  const dir = (p: Pt): Pt => { const v: Pt = [p[0] - o[0], p[1] - o[1]]; const m = Math.hypot(v[0], v[1]) || 1; return [v[0] / m, v[1] / m]; };
+  const ny = dir(S(0, 1, 0)), nx = dir(S(1, 0, 0));
+  const yOut = Math.max(all.y1, st.y1), xOut = Math.max(all.x1, st.x1);
+  // Every measured point sits on an edge of the pallet or stack, and its extension line runs
+  // along a world axis (+y for length, +x for width and height), so it stays in perspective.
+  const z0 = all.z0;
+  const l0 = S(st.x0, yOut, z0), l1 = S(st.x1, yOut, z0);
+  const w0 = S(xOut, st.y0, z0), w1 = S(xOut, st.y1, z0);
+  const h0 = S(xOut, st.y0, z0), h1 = S(st.x1, st.y0, st.z1);
+  // Height line: both ends pushed out along +x to the same spot, so the line stays vertical.
+  const hTop = S(xOut, st.y0, st.z1);
+  return (
+    <g>
+      {dim(l0, l1, add(l0, ny, OFF), add(l1, ny, OFF), ny, text.x, 'end', 'dx')}
+      {dim(w0, w1, add(w0, nx, OFF), add(w1, nx, OFF), nx, text.y, 'start', 'dy')}
+      {dim(h0, h1, add(h0, nx, OFF + 8), add(hTop, nx, OFF + 8), [1, 0], text.z, 'start', 'dz')}
+    </g>
   );
 }
