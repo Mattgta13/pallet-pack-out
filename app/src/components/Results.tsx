@@ -13,10 +13,13 @@ interface Props {
   /** Show the solver's optimization notes (also on the spec sheet). */
   showNotes: boolean;
   onShowNotes: (v: boolean) => void;
+  /** Page 1 shows one large unit-load view. */
+  singleView: boolean;
+  onSingleView: (v: boolean) => void;
 }
 
 /** The pack-out options the solver found; the selected one is what the spec sheet shows. */
-export function Options({ results, selected, onSelect, isSheet, busy, ms, showNotes, onShowNotes }: Props) {
+export function Options({ results, selected, onSelect, isSheet, busy, ms, showNotes, onShowNotes, singleView, onSingleView }: Props) {
   const r = selected ?? results[0];
   const unitWord = isSheet ? 'sheets' : 'cases';
   const best = results[0].total;
@@ -27,10 +30,49 @@ export function Options({ results, selected, onSelect, isSheet, busy, ms, showNo
         <span className="muted small">{busy ? 'Recalculating…' : ms != null ? `Solved in ${ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${(ms / 1000).toFixed(1)} s`}` : ''}</span>
       </div>
       <p className="muted small options-hint">Click an option to put it on the spec sheet.</p>
+      {/* Wide card: every detail in its own column. */}
+      <div className="table-wrap options-full">
+        <table className="options">
+          <thead>
+            <tr>
+              <th>Orientation</th>
+              <th>Stacking</th>
+              <th>Pattern</th>
+              <th className="r">{isSheet ? 'Stacks' : 'Per layer'}</th>
+              <th className="r">{isSheet ? 'Sheets/stack' : 'Layers'}</th>
+              <th className="r">Total {unitWord}</th>
+              <th className="r">Cube eff.</th>
+            </tr>
+          </thead>
+          <tbody>
+            {results.map((x) => {
+              const k = resultKey(x);
+              const on = resultKey(r) === k;
+              return (
+                <tr key={k} className={on ? 'on' : ''} onClick={() => onSelect(k)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onSelect(k)} aria-selected={on}>
+                  <td>{x.orientation}</td>
+                  <td>{x.stacking === 'interlock' ? `Patterned · ${Math.round(x.bridging * 100)}% tied` : 'All same'}</td>
+                  <td>{PATTERN_LABEL[x.pattern]}{x.direction !== 'mixed' && <span className="muted"> · {directionLabel(x)}</span>}</td>
+                  <td className="r num">{x.perLayer}</td>
+                  <td className="r num">{isSheet ? x.sheetsPerStack : x.layers}</td>
+                  <td className="r num"><b>{fmtInt(x.total)}</b>{x.total < best && <span className="delta"> −{fmtInt(best - x.total)}</span>}</td>
+                  <td className="r num">{fmtPct(x.cubeEfficiency)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {/* Narrow card: the same details stacked in one column. */}
       <table className="options compact">
+        <colgroup>
+          <col />
+          <col className="c-total" />
+          <col className="c-cube" />
+        </colgroup>
         <thead>
           <tr>
-            <th>Pack-out</th>
+            <th>{isSheet ? 'Stacks × sheets' : 'Ti × Hi'} · pattern<div className="opt-sub">Orientation · stacking</div></th>
             <th className="r">Total {unitWord}</th>
             <th className="r">Cube</th>
           </tr>
@@ -48,7 +90,7 @@ export function Options({ results, selected, onSelect, isSheet, busy, ms, showNo
                     {x.direction !== 'mixed' && ` · ${directionLabel(x)}`}
                   </div>
                 </td>
-                <td className="r num"><b>{fmtInt(x.total)}</b>{x.total < best && <div className="delta">−{fmtInt(best - x.total)}</div>}</td>
+                <td className="r num"><b>{fmtInt(x.total)}</b>{x.total < best && <span className="delta">−{fmtInt(best - x.total)}</span>}</td>
                 <td className="r num">{fmtPct(x.cubeEfficiency)}</td>
               </tr>
             );
@@ -57,6 +99,7 @@ export function Options({ results, selected, onSelect, isSheet, busy, ms, showNo
       </table>
       <div className="notes-toggle">
         <Check label="Show optimization notes on the spec sheet" checked={showNotes} onChange={onShowNotes} />
+        <Check label="Large unit-load view only (hides layer patterns, dimensions and limits)" checked={singleView} onChange={onSingleView} />
       </div>
       {showNotes && r.notes.map((n) => <p key={n} className="note small">{n}</p>)}
     </section>

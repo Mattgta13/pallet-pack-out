@@ -94,7 +94,7 @@ export default function App() {
         <div className="input-col">
           <InputPanel job={job} set={set} units={units} pallets={pallets.rows} flutes={flutes.rows} trailers={trailers.rows} onManage={setLibrary}
             afterLimits={pallet && !error && selected && (
-              <Options results={results} selected={selected} onSelect={setSelKey} isSheet={job.productType === 'sheet'} busy={busy} ms={ms} showNotes={showNotes} onShowNotes={setShowNotes} />
+              <Options results={results} selected={selected} onSelect={setSelKey} isSheet={job.productType === 'sheet'} busy={busy} ms={ms} showNotes={showNotes} onShowNotes={setShowNotes} singleView={job.singleView} onSingleView={(v) => set('singleView', v)} />
             )}
           />
         </div>

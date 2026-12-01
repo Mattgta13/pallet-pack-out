@@ -8,21 +8,24 @@ const SHEET_MIN = 360;
 
 const clamp = (w: number) => Math.round(Math.max(MIN, Math.min(w, window.innerWidth - SHEET_MIN)));
 
-/** Width of the input column, remembered in this browser. */
+/**
+ * Width of the input column, remembered in this browser. The saved width is the one you
+ * dragged to; a narrow window only squeezes it for now, and it comes back when the window widens.
+ */
 export function useInputWidth() {
-  const [w, setW] = useState(() => {
+  const [pref, setPref] = useState(() => {
     try { const v = Number(localStorage.getItem(KEY)); return v > 0 ? v : INPUT_W_DEFAULT; } catch { return INPUT_W_DEFAULT; }
   });
+  const [, setVw] = useState(() => window.innerWidth);
   useEffect(() => {
-    try { localStorage.setItem(KEY, String(w)); } catch { /* ignore */ }
-  }, [w]);
-  // Keep it on screen when the window shrinks.
+    try { localStorage.setItem(KEY, String(pref)); } catch { /* ignore */ }
+  }, [pref]);
   useEffect(() => {
-    const fit = () => setW((cur) => clamp(cur));
-    window.addEventListener('resize', fit);
-    return () => window.removeEventListener('resize', fit);
+    const onResize = () => setVw(window.innerWidth);
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
-  return [w, (v: number) => setW(clamp(v))] as const;
+  return [clamp(pref), (v: number) => setPref(clamp(v))] as const;
 }
 
 /** Drag handle between the input column and the spec sheet. Double-click resets it. */
