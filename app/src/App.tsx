@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLogo } from './logo';
 import { exportData, importData } from './backup';
 import { InputPanel } from './components/InputPanel';
-import { Results } from './components/Results';
+import { Options } from './components/Results';
+import { SheetPages } from './components/SheetPages';
 import { SpecSheet } from './components/SpecSheet';
 import { LibraryEditor, type LibraryTab } from './components/LibraryEditor';
 import { TruckSheet } from './components/TruckSheet';
@@ -48,7 +49,6 @@ export default function App() {
   const logoInput = useRef<HTMLInputElement>(null);
   const backupInput = useRef<HTMLInputElement>(null);
 
-  const [view, setView] = useState<'calc' | 'spec'>('calc');
   const [library, setLibrary] = useState<null | LibraryTab>(null);
   const [selKey, setSelKey] = useState<string | null>(null);
 
@@ -63,7 +63,7 @@ export default function App() {
   const selected = results.find((r) => resultKey(r) === selKey) ?? results[0];
 
   return (
-    <div className={`app view-${view}`}>
+    <div className="app">
       <header className="topbar">
         <div className="brand-mark">
           <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -76,59 +76,40 @@ export default function App() {
         </div>
         <div className="topbar-right">
           <Segmented ariaLabel="Units" value={units} onChange={setUnits} options={[{ value: 'imperial', label: 'in / lb' }, { value: 'metric', label: 'mm / kg' }]} />
-          {view === 'calc' ? (
-            <>
-              <input ref={backupInput} type="file" accept=".json,application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { const err = await importData(f); if (err) alert(err); } }} />
-              <button className="ghost" onClick={exportData} title="Save your pallets, flutes, trailers, current job, logo and settings to a file, to use on another computer">Export data</button>
-              <ConfirmButton label="Import data" confirmLabel="Replace all data here?" title="Load a file saved with Export data; it replaces everything saved in this browser" onConfirm={() => backupInput.current?.click()} />
-              <ConfirmButton label="New" confirmLabel="Clear all inputs?" title="Start a new pack-out; the current inputs will be cleared" onConfirm={reset} />
-              <button className="primary" disabled={!selected} onClick={() => setView('spec')}>Spec sheet</button>
-            </>
-          ) : (
-            <>
-              <button className="ghost" onClick={() => setView('calc')}>← Back to calculator</button>
-              <input ref={logoInput} type="file" accept="image/*,.svg" hidden onChange={(e) => { logo.upload(e.target.files?.[0]); e.target.value = ''; }} />
-              <button className="ghost" onClick={() => logoInput.current?.click()}>{logo.logo ? 'Change logo' : 'Upload logo'}</button>
-              {logo.logo && <ConfirmButton label="Remove logo" confirmLabel="Click again to remove" title="Remove the logo from all spec sheets" onConfirm={logo.remove} />}
-              <button className="primary" onClick={() => window.print()}>Print / Save PDF</button>
-            </>
-          )}
+          <input ref={backupInput} type="file" accept=".json,application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { const err = await importData(f); if (err) alert(err); } }} />
+          <input ref={logoInput} type="file" accept="image/*,.svg" hidden onChange={(e) => { logo.upload(e.target.files?.[0]); e.target.value = ''; }} />
+          <button className="ghost" onClick={exportData} title="Save your pallets, flutes, trailers, current job, logo and settings to a file, to use on another computer">Export data</button>
+          <ConfirmButton label="Import data" confirmLabel="Replace all data here?" title="Load a file saved with Export data; it replaces everything saved in this browser" onConfirm={() => backupInput.current?.click()} />
+          <ConfirmButton label="New" confirmLabel="Clear all inputs?" title="Start a new pack-out; the current inputs will be cleared" onConfirm={reset} />
+          <button className="ghost" onClick={() => logoInput.current?.click()}>{logo.logo ? 'Change logo' : 'Upload logo'}</button>
+          {logo.logo && <ConfirmButton label="Remove logo" confirmLabel="Click again to remove" title="Remove the logo from all spec sheets" onConfirm={logo.remove} />}
+          <button className="primary" disabled={!selected || !pallet} onClick={() => window.print()}>Print / Save PDF</button>
         </div>
       </header>
 
-      {view === 'calc' || !selected || !pallet ? (
-        <main className="calc">
+      <main className="calc">
+        <div className="input-col">
           <InputPanel job={job} set={set} units={units} pallets={pallets.rows} flutes={flutes.rows} trailers={trailers.rows} onManage={setLibrary} />
-          {pallet ? (
-            <Results
-              results={results}
-              selected={selected}
-              onSelect={setSelKey}
-              pallet={pallet}
-              isSheet={job.productType === 'sheet'}
-              units={units}
-              maxHeight={job.maxHeight}
-              maxGross={job.maxGross}
-              busy={busy}
-              error={error}
-              ms={ms}
-              onOpenSpec={() => setView('spec')}
-              strapping={job.strapping ? { count: job.strapCount, direction: job.strapDirection } : null}
-              showNotes={showNotes}
-              onShowNotes={setShowNotes}
-              shape={job.productType === 'sheet' && job.dieLine ? { die: job.dieLine, L: job.length, W: job.width } : null}
-            />
-          ) : (
-            <div className="empty card">Add a pallet to get started.</div>
-          )}
-        </main>
-      ) : (
-        <main className="spec">
+        </div>
+        <div className="sheet-col">
           {logo.error && <p className="note logo-error" role="alert">{logo.error} <button type="button" className="link" onClick={logo.clearError}>Dismiss</button></p>}
-          <SpecSheet job={job} result={selected} pallet={pallet} flutes={flutes.rows} units={units} showNotes={showNotes} isBest={selected.total >= results[0].total} logo={logo.logo} onPickLogo={() => logoInput.current?.click()} pages={job.truckPage && trailers.rows.length ? 2 : 1} />
-          {job.truckPage && <TruckSheet job={job} result={selected} pallet={pallet} trailers={trailers.rows} units={units} showNotes={showNotes} logo={logo.logo} onPickLogo={() => logoInput.current?.click()} />}
-        </main>
-      )}
+          {!pallet ? (
+            <div className="empty card">Add a pallet to get started.</div>
+          ) : error ? (
+            <div className="empty card"><b>Can't calculate yet.</b> {error}</div>
+          ) : !selected ? (
+            <div className="empty card">{busy ? 'Calculating…' : 'Nothing fits within these limits. Check the dimensions, max height and weight.'}</div>
+          ) : (
+            <>
+              <Options results={results} selected={selected} onSelect={setSelKey} isSheet={job.productType === 'sheet'} busy={busy} ms={ms} showNotes={showNotes} onShowNotes={setShowNotes} />
+              <SheetPages>
+                <SpecSheet job={job} result={selected} pallet={pallet} flutes={flutes.rows} units={units} showNotes={showNotes} isBest={selected.total >= results[0].total} logo={logo.logo} onPickLogo={() => logoInput.current?.click()} pages={job.truckPage && trailers.rows.length ? 2 : 1} />
+                {job.truckPage && <TruckSheet job={job} result={selected} pallet={pallet} trailers={trailers.rows} units={units} showNotes={showNotes} logo={logo.logo} onPickLogo={() => logoInput.current?.click()} />}
+              </SheetPages>
+            </>
+          )}
+        </div>
+      </main>
 
       {library && (
         <LibraryEditor

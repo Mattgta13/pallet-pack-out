@@ -56,6 +56,8 @@ export function TruckSheet({ job, result: r, pallet, trailers, units, showNotes 
   const bestUnits = Math.max(...all.map((a) => a.p.pallets));
   const trucks = job.orderPallets && plan.pallets ? Math.ceil(job.orderPallets / plan.pallets) : null;
   const turned = plan.positions.filter((p) => p.tiers > 0 && p.turned).length;
+  // Blue only when the trailer mixes straight and turned pallets.
+  const mixed = turned > 0 && turned < plan.positions.filter((p) => p.tiers > 0).length;
   const stackH = plan.tiers * r.load.height;
 
   const boxes = truckScene(plan, r, pallet);
@@ -107,16 +109,16 @@ export function TruckSheet({ job, result: r, pallet, trailers, units, showNotes 
       <section className="s-row truck-views">
         <div className="panel">
           <h2>Trailer load <span className="tag">3D view · loaded from the doors</span></h2>
-          <Iso boxes={boxes} frame={{ l: trailer.length, w: trailer.width, h: trailer.height }} width={400} height={250} pad={12} edgeWidth={0.5} />
+          <Iso boxes={boxes} frame={{ l: trailer.length, w: trailer.width, h: trailer.height }} width={400} height={250} pad={12} edgeWidth={0.5} oneColour={!mixed} />
           <div className="legend">
-            <span><i className="sw" style={{ background: 'var(--kraft)' }} />Pallet straight</span>
-            <span><i className="sw" style={{ background: 'var(--rot)' }} />Pallet turned 90°</span>
+            <span><i className="sw" style={{ background: 'var(--kraft)' }} />{mixed ? 'Pallet straight' : 'Pallet load'}</span>
+            {mixed && <span><i className="sw" style={{ background: 'var(--rot)' }} />Pallet turned 90°</span>}
             <span><i className="sw" style={{ background: 'var(--wood-side)' }} />Pallet deck</span>
           </div>
         </div>
         <div className="panel">
           <h2>Side view <span className="tag">{plan.tiers > 1 ? 'double-stacked' : 'single tier'}</span></h2>
-          <TruckSideView plan={plan} units={units} deck={pallet.deckHeight} unitH={r.load.height} />
+          <TruckSideView plan={plan} units={units} oneColour={!mixed} deck={pallet.deckHeight} unitH={r.load.height} />
           <dl className="kv">
             <dt>Unit load</dt><dd>{L(Math.max(pallet.length, r.load.length))} × {L(Math.max(pallet.width, r.load.width))} × {L(r.load.height)} {lu} · {fmtWt(r.grossWeight, units, 0)} {wu}</dd>
             <dt>Floor pattern</dt><dd>{rowsText(plan.rows) || '—'}</dd>
@@ -129,7 +131,7 @@ export function TruckSheet({ job, result: r, pallet, trailers, units, showNotes 
 
       <section className="panel">
         <h2>Floor plan <span className="tag">top view · numbers give the loading order from the nose{plan.tiers > 1 ? ' · ×2 = stacked two high' : ''}</span></h2>
-        <TruckPlanView plan={plan} units={units} />
+        <TruckPlanView plan={plan} units={units} oneColour={!mixed} />
       </section>
 
       <section className="s-row truck-data">

@@ -32,10 +32,12 @@ interface Props {
   plan: TruckPlan;
   units: UnitSystem;
   width?: number;
+  /** Draw every pallet in the straight colour (no turned/straight mix to show). */
+  oneColour?: boolean;
 }
 
 /** Top view: nose on the left, doors on the right; each spot numbered in loading order. */
-export function TruckPlanView({ plan, units, width = 700 }: Props) {
+export function TruckPlanView({ plan, units, width = 700, oneColour }: Props) {
   const { trailer: T } = plan;
   const padL = 26, padR = 34, padT = 8, padB = 30;
   const k = (width - padL - padR) / T.length;
@@ -55,7 +57,7 @@ export function TruckPlanView({ plan, units, width = 700 }: Props) {
       <text x={X(T.length) + 8} y={Y(T.width / 2)} fontSize={8} fill="var(--ink-2)" textAnchor="middle" transform={`rotate(90 ${X(T.length) + 8} ${Y(T.width / 2)})`}>DOORS</text>
       <text x={X(0) - 8} y={Y(T.width / 2)} fontSize={8} fill="var(--ink-2)" textAnchor="middle" transform={`rotate(-90 ${X(0) - 8} ${Y(T.width / 2)})`}>NOSE</text>
       {plan.positions.map((p, i) => {
-        const c = p.turned ? TONE.turned : TONE.straight;
+        const c = p.turned && !oneColour ? TONE.turned : TONE.straight;
         const empty = p.tiers === 0;
         return (
           <g key={i}>
@@ -100,7 +102,7 @@ export function TruckPlanView({ plan, units, width = 700 }: Props) {
 }
 
 /** Side view: tiers along the trailer against the door height. */
-export function TruckSideView({ plan, units, width = 340, deck, unitH: H }: Props & { deck: number; unitH: number }) {
+export function TruckSideView({ plan, units, width = 340, deck, unitH: H, oneColour }: Props & { deck: number; unitH: number }) {
   const { trailer: T } = plan;
   const padL = 30, padR = 8, padT = 10, padB = 18;
   const k = (width - padL - padR) / T.length;
@@ -119,7 +121,7 @@ export function TruckSideView({ plan, units, width = 340, deck, unitH: H }: Prop
       <rect x={X(0)} y={Z(T.height)} width={T.length * k} height={T.height * k} fill="var(--trailer-wall)" stroke="var(--ink-2)" strokeWidth={1} />
       {[...rows.values()].map((r, i) =>
         Array.from({ length: r.tiers }, (_, t) => {
-          const c = r.turned ? TONE.turned : TONE.straight;
+          const c = r.turned && !oneColour ? TONE.turned : TONE.straight;
           const z0 = t * H;
           return (
             <g key={`${i}-${t}`}>

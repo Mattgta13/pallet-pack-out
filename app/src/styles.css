@@ -5,6 +5,7 @@
   --rule: #d9dee5;
   --panel: #f5f7f9;
   --bg: #eef1f4;
+  --sheet-desk: #dfe3e8;
   --surface: #ffffff;
   --accent: #1f4e79;
   --accent-ink: #ffffff;
@@ -80,10 +81,22 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 
 /* ---------- calculator layout ---------- */
 .calc {
-  display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); gap: 16px;
-  padding: 16px 20px 40px; max-width: 1440px; margin: 0 auto; align-items: start;
+  display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px;
+  padding: 0 0 0 20px; align-items: start;
 }
-@media (max-width: 900px) { .calc { grid-template-columns: 1fr; padding: 12px 16px 32px; } }
+.input-col { padding: 16px 0 40px; min-width: 0; }
+.sheet-col { padding: 16px 20px 40px; min-width: 0; display: flex; flex-direction: column; gap: 14px; background: var(--sheet-desk); }
+.sheets { min-width: 0; }
+.sheets .page { margin: 0 auto; }
+/* Wide screens: inputs and spec sheet scroll on their own, under the top bar. */
+@media (min-width: 901px) {
+  .app { height: 100vh; display: flex; flex-direction: column; }
+  .app > .calc { flex: 1; min-height: 0; }
+  .calc { height: 100%; }
+  .input-col, .sheet-col { height: 100%; overflow-y: auto; }
+  .input-col { padding-right: 4px; }
+}
+@media (max-width: 900px) { .calc { grid-template-columns: 1fr; padding: 0; } .input-col { padding: 12px 16px; } .sheet-col { padding: 12px 8px 32px; } }
 
 .card { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px; }
 .card h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-2); }
@@ -174,7 +187,6 @@ table.lib .actions .link + .link { margin-left: 10px; }
 @media (max-width: 600px) { .grid3 { grid-template-columns: 1fr 1fr; } }
 
 /* ---------- spec sheet (letter, 8.5 × 11 in) ---------- */
-.spec { padding: 20px 16px 40px; overflow-x: auto; }
 .page {
   width: 8.5in; min-height: 11in; margin: 0 auto; padding: 0.45in 0.5in 0.4in;
   background: #fff; box-shadow: 0 2px 18px rgba(0,0,0,.12);
@@ -256,7 +268,11 @@ table.lib .actions .link + .link { margin-left: 10px; }
   @page { size: letter; margin: 0; }
   body { background: #fff; }
   .topbar, dialog, .logo-error, .sheet-head button.logo { display: none !important; }
-  .spec { padding: 0; }
+  .app { height: auto !important; display: block !important; }
+  .calc { display: block !important; height: auto !important; padding: 0 !important; }
+  .input-col, .options-card { display: none !important; }
+  .sheet-col { height: auto !important; overflow: visible !important; padding: 0 !important; background: none !important; }
+  .sheets-zoom { zoom: 1 !important; }
   .page { box-shadow: none; margin: 0; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
