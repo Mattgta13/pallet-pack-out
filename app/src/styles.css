@@ -206,8 +206,13 @@ table.lib .actions .link + .link { margin-left: 10px; }
 .sheet-head .logo { width: 46px; height: 46px; border: 1.5px dashed var(--ink-3); border-radius: 6px; display: grid; place-items: center; color: var(--ink-3); font-size: 8px; text-align: center; line-height: 1.1; flex: none; }
 .doc-type { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); font-weight: 600; }
 .sheet-head h1 { margin: 2px 0 0; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
-.meta { display: grid; grid-template-columns: auto auto; gap: 2px 14px; font-size: 9.5px; margin: 0; }
-.meta dt { color: var(--ink-2); text-align: right; }
+.meta {
+  display: grid; grid-template-columns: auto auto; font-size: 9.5px; margin: 0;
+  border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; min-width: 2.6in;
+}
+.meta dt, .meta dd { padding: 3px 9px; border-top: 1px solid var(--rule); }
+.meta dt:first-of-type, .meta dt:first-of-type + dd { border-top: 0; }
+.meta dt { color: var(--ink-2); background: var(--panel); border-right: 1px solid var(--rule); font-size: 8.5px; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; display: flex; align-items: center; }
 .meta dd { margin: 0; font-weight: 600; }
 
 .s-headline { display: grid; grid-template-columns: 1.6fr 1.2fr .8fr 1fr; border: 1px solid var(--rule); border-radius: 6px; overflow: hidden; }

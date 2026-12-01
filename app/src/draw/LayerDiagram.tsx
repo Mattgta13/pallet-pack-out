@@ -23,8 +23,8 @@ export function LayerDiagram({ layer, pallet, units, size = 220, strapping, shap
     minX = Math.min(minX, b.x); minY = Math.min(minY, b.y);
     maxX = Math.max(maxX, b.x + b.l); maxY = Math.max(maxY, b.y + b.w);
   }
-  // Right side is wider: it holds the depth dimension outside the fork arrow.
-  const padL = 22, padR = 38, padTop = 24, padBot = 22;
+  // Right side is wider: it holds the depth dimension, with the fork arrow outside it.
+  const padL = 22, padR = 40, padTop = 24, padBot = 22;
   const s = Math.min((size - padL - padR) / (maxX - minX), (size * 0.82 - padTop - padBot) / (maxY - minY));
   const vbH = padTop + (maxY - minY) * s + padBot;
   const X = (x: number) => padL + (x - minX) * s + ((size - padL - padR) - (maxX - minX) * s) / 2;
@@ -34,7 +34,7 @@ export function LayerDiagram({ layer, pallet, units, size = 220, strapping, shap
   const lMaxX = Math.max(...boxes.map((b) => b.x + b.l));
   const lMinY = Math.min(...boxes.map((b) => b.y));
   const lMaxY = Math.max(...boxes.map((b) => b.y + b.w));
-  const dx = X(maxX) + 22; // depth dimension line, outside the right-hand fork arrow
+  const dx = X(maxX) + 9; // depth dimension line; the right-hand fork arrow sits outside it
   const fontSize = Math.max(6, Math.min(11, Math.min(...boxes.map((b) => Math.min(b.l, b.w))) * s * 0.45));
   const fork = pallet.entry === '2-way';
   const my = Y(pallet.width / 2);
@@ -108,7 +108,7 @@ export function LayerDiagram({ layer, pallet, units, size = 220, strapping, shap
       </text>
       {/* fork entry on the two ends (2-way) or all sides (4-way) */}
       <path d={`M ${X(minX) - 14} ${my - 5} L ${X(minX) - 6} ${my} L ${X(minX) - 14} ${my + 5} Z`} fill="var(--ink)" />
-      <path d={`M ${X(maxX) + 14} ${my - 5} L ${X(maxX) + 6} ${my} L ${X(maxX) + 14} ${my + 5} Z`} fill="var(--ink)" />
+      <path d={`M ${dx + 27} ${my - 5} L ${dx + 19} ${my} L ${dx + 27} ${my + 5} Z`} fill="var(--ink)" />
       {!fork && (
         <>
           <path d={`M ${ax - 5} ${Y(minY) - 21} L ${ax} ${Y(minY) - 14} L ${ax + 5} ${Y(minY) - 21} Z`} fill="var(--ink)" />
