@@ -23,41 +23,38 @@ export function Options({ results, selected, onSelect, isSheet, busy, ms, showNo
   return (
     <section className="card options-card">
       <div className="card-head">
-        <h3>Options <span className="muted small">· click one to put it on the spec sheet</span></h3>
+        <h3>Options</h3>
         <span className="muted small">{busy ? 'Recalculating…' : ms != null ? `Solved in ${ms < 1000 ? `${Math.max(1, Math.round(ms))} ms` : `${(ms / 1000).toFixed(1)} s`}` : ''}</span>
       </div>
-      <div className="table-wrap">
-        <table className="options">
-          <thead>
-            <tr>
-              <th>Orientation</th>
-              <th>Stacking</th>
-              <th>Pattern</th>
-              <th className="r">{isSheet ? 'Stacks' : 'Per layer'}</th>
-              <th className="r">{isSheet ? 'Sheets/stack' : 'Layers'}</th>
-              <th className="r">Total {unitWord}</th>
-              <th className="r">Cube eff.</th>
-            </tr>
-          </thead>
-          <tbody>
-            {results.map((x) => {
-              const k = resultKey(x);
-              const on = resultKey(r) === k;
-              return (
-                <tr key={k} className={on ? 'on' : ''} onClick={() => onSelect(k)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onSelect(k)} aria-selected={on}>
-                  <td>{x.orientation}</td>
-                  <td>{x.stacking === 'interlock' ? `Patterned · ${Math.round(x.bridging * 100)}% tied` : 'All same'}</td>
-                  <td>{PATTERN_LABEL[x.pattern]}{x.direction !== 'mixed' && <span className="muted"> · {directionLabel(x)}</span>}</td>
-                  <td className="r num">{x.perLayer}</td>
-                  <td className="r num">{isSheet ? x.sheetsPerStack : x.layers}</td>
-                  <td className="r num"><b>{fmtInt(x.total)}</b>{x.total < best && <span className="delta"> −{fmtInt(best - x.total)}</span>}</td>
-                  <td className="r num">{fmtPct(x.cubeEfficiency)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+      <p className="muted small options-hint">Click an option to put it on the spec sheet.</p>
+      <table className="options compact">
+        <thead>
+          <tr>
+            <th>Pack-out</th>
+            <th className="r">Total {unitWord}</th>
+            <th className="r">Cube</th>
+          </tr>
+        </thead>
+        <tbody>
+          {results.map((x) => {
+            const k = resultKey(x);
+            const on = resultKey(r) === k;
+            return (
+              <tr key={k} className={on ? 'on' : ''} onClick={() => onSelect(k)} tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && onSelect(k)} aria-selected={on}>
+                <td>
+                  <div className="opt-main">{x.perLayer} × {isSheet ? x.sheetsPerStack : x.layers} · {PATTERN_LABEL[x.pattern]}</div>
+                  <div className="opt-sub">
+                    {x.orientation} · {x.stacking === 'interlock' ? `Patterned, ${Math.round(x.bridging * 100)}% tied` : 'All same'}
+                    {x.direction !== 'mixed' && ` · ${directionLabel(x)}`}
+                  </div>
+                </td>
+                <td className="r num"><b>{fmtInt(x.total)}</b>{x.total < best && <div className="delta">−{fmtInt(best - x.total)}</div>}</td>
+                <td className="r num">{fmtPct(x.cubeEfficiency)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
       <div className="notes-toggle">
         <Check label="Show optimization notes on the spec sheet" checked={showNotes} onChange={onShowNotes} />
       </div>

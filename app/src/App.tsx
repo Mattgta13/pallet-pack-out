@@ -89,6 +89,9 @@ export default function App() {
 
       <main className="calc">
         <div className="input-col">
+          {pallet && !error && selected && (
+            <Options results={results} selected={selected} onSelect={setSelKey} isSheet={job.productType === 'sheet'} busy={busy} ms={ms} showNotes={showNotes} onShowNotes={setShowNotes} />
+          )}
           <InputPanel job={job} set={set} units={units} pallets={pallets.rows} flutes={flutes.rows} trailers={trailers.rows} onManage={setLibrary} />
         </div>
         <div className="sheet-col">
@@ -100,13 +103,10 @@ export default function App() {
           ) : !selected ? (
             <div className="empty card">{busy ? 'Calculating…' : 'Nothing fits within these limits. Check the dimensions, max height and weight.'}</div>
           ) : (
-            <>
-              <Options results={results} selected={selected} onSelect={setSelKey} isSheet={job.productType === 'sheet'} busy={busy} ms={ms} showNotes={showNotes} onShowNotes={setShowNotes} />
-              <SheetPages>
-                <SpecSheet job={job} result={selected} pallet={pallet} flutes={flutes.rows} units={units} showNotes={showNotes} isBest={selected.total >= results[0].total} logo={logo.logo} onPickLogo={() => logoInput.current?.click()} pages={job.truckPage && trailers.rows.length ? 2 : 1} />
-                {job.truckPage && <TruckSheet job={job} result={selected} pallet={pallet} trailers={trailers.rows} units={units} showNotes={showNotes} logo={logo.logo} onPickLogo={() => logoInput.current?.click()} />}
-              </SheetPages>
-            </>
+            <SheetPages>
+              <SpecSheet job={job} result={selected} pallet={pallet} flutes={flutes.rows} units={units} showNotes={showNotes} isBest={selected.total >= results[0].total} logo={logo.logo} onPickLogo={() => logoInput.current?.click()} pages={job.truckPage && trailers.rows.length ? 2 : 1} />
+              {job.truckPage && <TruckSheet job={job} result={selected} pallet={pallet} trailers={trailers.rows} units={units} showNotes={showNotes} logo={logo.logo} onPickLogo={() => logoInput.current?.click()} />}
+            </SheetPages>
           )}
         </div>
       </main>
