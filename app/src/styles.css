@@ -81,10 +81,21 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 
 /* ---------- calculator layout ---------- */
 .calc {
-  display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px;
+  display: grid; grid-template-columns: var(--input-w, 400px) 12px minmax(0, 1fr); gap: 0;
   padding: 0 0 0 20px; align-items: start;
 }
-.input-col { padding: 16px 0 40px; min-width: 0; }
+.input-col { padding: 16px 0 40px; min-width: 0; container-type: inline-size; }
+/* Drag handle between the inputs and the spec sheet. */
+.col-resizer { align-self: stretch; cursor: col-resize; display: flex; justify-content: center; touch-action: none; user-select: none; }
+.col-resizer .grip { width: 2px; height: 100%; background: transparent; transition: background .15s; position: relative; }
+.col-resizer .grip::after { content: ''; position: absolute; top: 50%; left: -2px; width: 6px; height: 36px; margin-top: -18px; border-radius: 3px; background: var(--ink-3); opacity: .55; }
+.col-resizer:hover .grip, .col-resizer.active .grip, .col-resizer:focus-visible .grip { background: var(--accent); }
+.col-resizer:focus-visible { outline: none; }
+/* A wide input column lays its cards out in two columns. */
+@container (min-width: 720px) {
+  .input-col .inputs { display: block; columns: 2; column-gap: 12px; }
+  .input-col .inputs > * { break-inside: avoid; margin-bottom: 12px; }
+}
 .sheet-col { padding: 16px 20px 40px; min-width: 0; display: flex; flex-direction: column; gap: 14px; background: var(--sheet-desk); }
 .sheets { min-width: 0; }
 .sheets .page { margin: 0 auto; }
@@ -94,9 +105,9 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .app > .calc { flex: 1; min-height: 0; }
   .calc { height: 100%; }
   .input-col, .sheet-col { height: 100%; overflow-y: auto; }
-  .input-col { padding-right: 4px; }
+  .input-col { padding-right: 8px; }
 }
-@media (max-width: 900px) { .calc { grid-template-columns: 1fr; padding: 0; } .input-col { padding: 12px 16px; } .sheet-col { padding: 12px 8px 32px; } }
+@media (max-width: 900px) { .calc { grid-template-columns: 1fr; padding: 0; } .col-resizer { display: none; } .input-col { padding: 12px 16px; } .sheet-col { padding: 12px 8px 32px; } }
 
 .card { background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px; }
 .card h3 { margin: 0 0 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-2); }
@@ -281,7 +292,7 @@ table.lib .actions .link + .link { margin-left: 10px; }
   .topbar, dialog, .logo-error, .sheet-head button.logo { display: none !important; }
   .app { height: auto !important; display: block !important; }
   .calc { display: block !important; height: auto !important; padding: 0 !important; }
-  .input-col, .options-card { display: none !important; }
+  .input-col, .options-card, .col-resizer { display: none !important; }
   .sheet-col { height: auto !important; overflow: visible !important; padding: 0 !important; background: none !important; }
   .sheets-zoom { zoom: 1 !important; }
   .page { box-shadow: none; margin: 0; }

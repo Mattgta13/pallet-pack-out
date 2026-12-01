@@ -1,9 +1,11 @@
+import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLogo } from './logo';
 import { exportData, importData } from './backup';
 import { InputPanel } from './components/InputPanel';
 import { Options } from './components/Results';
 import { SheetPages } from './components/SheetPages';
+import { ColumnResizer, useInputWidth } from './components/ColumnResizer';
 import { SpecSheet } from './components/SpecSheet';
 import { LibraryEditor, type LibraryTab } from './components/LibraryEditor';
 import { TruckSheet } from './components/TruckSheet';
@@ -45,6 +47,7 @@ export default function App() {
     try { localStorage.setItem(NOTES_KEY, showNotes ? '1' : '0'); } catch { /* ignore */ }
   }, [showNotes]);
 
+  const [inputW, setInputW] = useInputWidth();
   const logo = useLogo();
   const logoInput = useRef<HTMLInputElement>(null);
   const backupInput = useRef<HTMLInputElement>(null);
@@ -87,7 +90,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="calc">
+      <main className="calc" style={{ '--input-w': `${inputW}px` } as React.CSSProperties}>
         <div className="input-col">
           <InputPanel job={job} set={set} units={units} pallets={pallets.rows} flutes={flutes.rows} trailers={trailers.rows} onManage={setLibrary}
             afterLimits={pallet && !error && selected && (
@@ -95,6 +98,7 @@ export default function App() {
             )}
           />
         </div>
+        <ColumnResizer width={inputW} onWidth={setInputW} />
         <div className="sheet-col">
           {logo.error && <p className="note logo-error" role="alert">{logo.error} <button type="button" className="link" onClick={logo.clearError}>Dismiss</button></p>}
           {!pallet ? (
