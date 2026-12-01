@@ -89,10 +89,11 @@ export default function App() {
 
       <main className="calc">
         <div className="input-col">
-          {pallet && !error && selected && (
-            <Options results={results} selected={selected} onSelect={setSelKey} isSheet={job.productType === 'sheet'} busy={busy} ms={ms} showNotes={showNotes} onShowNotes={setShowNotes} />
-          )}
-          <InputPanel job={job} set={set} units={units} pallets={pallets.rows} flutes={flutes.rows} trailers={trailers.rows} onManage={setLibrary} />
+          <InputPanel job={job} set={set} units={units} pallets={pallets.rows} flutes={flutes.rows} trailers={trailers.rows} onManage={setLibrary}
+            afterLimits={pallet && !error && selected && (
+              <Options results={results} selected={selected} onSelect={setSelKey} isSheet={job.productType === 'sheet'} busy={busy} ms={ms} showNotes={showNotes} onShowNotes={setShowNotes} />
+            )}
+          />
         </div>
         <div className="sheet-col">
           {logo.error && <p className="note logo-error" role="alert">{logo.error} <button type="button" className="link" onClick={logo.clearError}>Dismiss</button></p>}

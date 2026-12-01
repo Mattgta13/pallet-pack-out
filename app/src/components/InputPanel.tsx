@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Direction, Flute, Pallet, StackingStyle, Trailer } from '@packout/engine';
 import type { Job } from '../job';
 import { sheetThickness, sheetUnitWeight } from '../job';
@@ -14,9 +15,11 @@ interface Props {
   flutes: Flute[];
   trailers: Trailer[];
   onManage: (tab: LibraryTab) => void;
+  /** Shown right after the Pallet & limits card (the pack-out options). */
+  afterLimits?: ReactNode;
 }
 
-export function InputPanel({ job, set, units, pallets, flutes, trailers, onManage }: Props) {
+export function InputPanel({ job, set, units, pallets, flutes, trailers, onManage, afterLimits }: Props) {
   const isSheet = job.productType === 'sheet';
   const pallet = pallets.find((p) => p.id === job.palletId) ?? pallets[0];
   const flute = flutes.find((f) => f.id === job.fluteId);
@@ -28,6 +31,19 @@ export function InputPanel({ job, set, units, pallets, flutes, trailers, onManag
 
   return (
     <div className="inputs">
+      <section className="card">
+        <h3>Spec sheet details</h3>
+        <div className="grid2">
+          <TextField label="Spec #" value={job.specNo} onChange={(v) => set('specNo', v)} />
+          <TextField label="Prepared by" value={job.preparedBy} onChange={(v) => set('preparedBy', v)} />
+        </div>
+        <label className="field">
+          <span className="field-label">Notes</span>
+          <textarea rows={3} value={job.notes} onChange={(e) => set('notes', e.target.value)} />
+        </label>
+        <Check label="Large unit-load view only (hides layer patterns, dimensions and limits)" checked={job.singleView} onChange={(v) => set('singleView', v)} />
+      </section>
+
       <section className="card">
         <h3>Product</h3>
         <Segmented
@@ -130,6 +146,7 @@ export function InputPanel({ job, set, units, pallets, flutes, trailers, onManag
           )}
         </div>
       </section>
+      {afterLimits}
 
       <section className="card">
         <h3>Stacking</h3>
@@ -173,19 +190,6 @@ export function InputPanel({ job, set, units, pallets, flutes, trailers, onManag
             />
           </div>
         )}
-      </section>
-
-      <section className="card">
-        <h3>Spec sheet details</h3>
-        <div className="grid2">
-          <TextField label="Spec #" value={job.specNo} onChange={(v) => set('specNo', v)} />
-          <TextField label="Prepared by" value={job.preparedBy} onChange={(v) => set('preparedBy', v)} />
-        </div>
-        <label className="field">
-          <span className="field-label">Notes</span>
-          <textarea rows={3} value={job.notes} onChange={(e) => set('notes', e.target.value)} />
-        </label>
-        <Check label="Large unit-load view only (hides layer patterns, dimensions and limits)" checked={job.singleView} onChange={(v) => set('singleView', v)} />
       </section>
 
       <section className="card">

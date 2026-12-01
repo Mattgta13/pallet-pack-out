@@ -133,7 +133,7 @@ table.options tbody tr { cursor: pointer; }
 table.options tbody tr:hover { background: var(--panel); }
 table.options tbody tr.on { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
 .delta { color: var(--ink-3); font-size: 11px; }
-.options-card { margin-bottom: 12px; }
+
 .options-hint { margin: -4px 0 8px; }
 table.options.compact td { white-space: normal; padding: 7px 6px; vertical-align: top; }
 table.options.compact th { padding: 5px 6px; }
