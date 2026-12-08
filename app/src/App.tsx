@@ -1,7 +1,8 @@
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLogo } from './logo';
-import { exportData, importData } from './backup';
+import { importData, saveDataAs } from './backup';
+import { ExportDialog } from './components/ExportDialog';
 import { InputPanel } from './components/InputPanel';
 import { Options } from './components/Results';
 import { SheetPages } from './components/SheetPages';
@@ -51,6 +52,12 @@ export default function App() {
   const logo = useLogo();
   const logoInput = useRef<HTMLInputElement>(null);
   const backupInput = useRef<HTMLInputElement>(null);
+  const [naming, setNaming] = useState(false);
+  const exportData = async () => {
+    const r = await saveDataAs();
+    if (r === 'unsupported') setNaming(true);
+    else if (r === 'failed') alert('The file could not be saved there. Try another folder.');
+  };
 
   const [library, setLibrary] = useState<null | LibraryTab>(null);
   const [selKey, setSelKey] = useState<string | null>(null);
@@ -81,7 +88,7 @@ export default function App() {
           <Segmented ariaLabel="Units" value={units} onChange={setUnits} options={[{ value: 'imperial', label: 'in / lb' }, { value: 'metric', label: 'mm / kg' }]} />
           <input ref={backupInput} type="file" accept=".json,application/json" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) { const err = await importData(f); if (err) alert(err); } }} />
           <input ref={logoInput} type="file" accept="image/*,.svg" hidden onChange={(e) => { logo.upload(e.target.files?.[0]); e.target.value = ''; }} />
-          <button className="ghost" onClick={exportData} title="Save your pallets, flutes, trailers, current job, logo and settings to a file, to use on another computer">Export data</button>
+          <button className="ghost" onClick={exportData} title="Choose a folder and name, then save your pallets, flutes, trailers, current job, logo and settings to a file, to use on another computer">Export data</button>
           <ConfirmButton label="Import data" confirmLabel="Replace all data here?" title="Load a file saved with Export data; it replaces everything saved in this browser" onConfirm={() => backupInput.current?.click()} />
           <ConfirmButton label="New" confirmLabel="Clear all inputs?" title="Start a new pack-out; the current inputs will be cleared" onConfirm={reset} />
           <button className="ghost" onClick={() => logoInput.current?.click()}>{logo.logo ? 'Change logo' : 'Upload logo'}</button>
@@ -116,6 +123,7 @@ export default function App() {
         </div>
       </main>
 
+      {naming && <ExportDialog onClose={() => setNaming(false)} />}
       {library && (
         <LibraryEditor
           tab={library}
